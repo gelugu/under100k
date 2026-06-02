@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "Hide Popular Videos",
+  "name": "under100k",
   "version": "0.1.0",
-  "description": "Hides YouTube videos with more than a configurable view count.",
+  "description": "Hides YouTube videos above a configurable view count, so your feed favors smaller creators.",
   "permissions": ["storage"],
   "host_permissions": ["https://www.youtube.com/*"],
   "action": {
-    "default_title": "Hide Popular Videos",
+    "default_title": "under100k",
     "default_popup": "popup.html"
   },
   "content_scripts": [

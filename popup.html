@@ -3,64 +3,170 @@
   <head>
     <meta charset="utf-8" />
     <style>
+      :root {
+        --accent: #ff2d55;
+        --ink: #0f0f0f;
+        --muted: #65676b;
+        --line: #ebebeb;
+        --track: #e7e7ea;
+      }
+      * {
+        box-sizing: border-box;
+      }
       body {
-        width: 260px;
+        width: 280px;
         margin: 0;
-        padding: 16px;
-        font-family: "Roboto", "Segoe UI", system-ui, sans-serif;
-        color: #0f0f0f;
+        padding: 18px 18px 20px;
+        font-family: "Roboto", "Segoe UI", system-ui, -apple-system, sans-serif;
+        color: var(--ink);
+        background: #fff;
       }
-      h1 {
-        font-size: 14px;
-        margin: 0 0 14px;
+      header {
+        display: flex;
+        align-items: baseline;
+        gap: 7px;
+        margin-bottom: 18px;
       }
+      .logo {
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .logo b {
+        color: var(--accent);
+      }
+      .tag {
+        font-size: 11px;
+        color: var(--muted);
+      }
+
       .row {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 14px;
       }
-      .value {
-        font-weight: 600;
+
+      .toggle-row {
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
         font-size: 14px;
+        font-weight: 500;
       }
-      input[type="range"] {
-        width: 100%;
+
+      .switch {
+        position: relative;
+        width: 42px;
+        height: 24px;
+        flex: none;
       }
-      .label {
-        font-size: 12px;
-        color: #606060;
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
       }
-      .disabled {
+      .slider-bg {
+        position: absolute;
+        inset: 0;
+        background: var(--track);
+        border-radius: 999px;
+        transition: background 0.2s;
+      }
+      .slider-bg::before {
+        content: "";
+        position: absolute;
+        height: 18px;
+        width: 18px;
+        left: 3px;
+        top: 3px;
+        background: #fff;
+        border-radius: 50%;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+        transition: transform 0.2s;
+      }
+      .switch input:checked + .slider-bg {
+        background: var(--accent);
+      }
+      .switch input:checked + .slider-bg::before {
+        transform: translateX(18px);
+      }
+
+      .config {
+        margin-top: 16px;
+        transition: opacity 0.2s;
+      }
+      .config.disabled {
         opacity: 0.4;
         pointer-events: none;
       }
-      label.toggle {
-        display: flex;
-        align-items: center;
-        gap: 8px;
+
+      .label {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .value {
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+      .value small {
         font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+        margin-left: 3px;
+      }
+
+      input[type="range"] {
+        -webkit-appearance: none;
+        width: 100%;
+        height: 6px;
+        margin: 14px 0 6px;
+        border-radius: 999px;
+        background: var(--track);
         cursor: pointer;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        height: 18px;
+        width: 18px;
+        border-radius: 50%;
+        background: var(--accent);
+        border: 3px solid #fff;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      }
+
+      .scale {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--muted);
       }
     </style>
   </head>
   <body>
-    <h1>Hide Popular Videos</h1>
+    <header>
+      <span class="logo">under<b>100k</b></span>
+      <span class="tag">hide popular videos</span>
+    </header>
 
-    <label class="toggle">
-      <input type="checkbox" id="enabled" />
-      Enabled
+    <label class="row toggle-row">
+      <span>Enabled</span>
+      <span class="switch">
+        <input type="checkbox" id="enabled" />
+        <span class="slider-bg"></span>
+      </span>
     </label>
 
-    <div id="config">
-      <div class="row" style="margin-top: 14px; margin-bottom: 4px">
+    <div class="config" id="config">
+      <div class="row">
         <span class="label">Hide videos above</span>
-        <span class="value" id="value">100K</span>
+        <span class="value"><span id="value">100K</span><small>views</small></span>
       </div>
       <input type="range" id="slider" min="0" max="1000" step="1" />
-      <div class="row" style="margin-top: 2px; margin-bottom: 0">
-        <span class="label">10K</span>
-        <span class="label">1M</span>
+      <div class="scale">
+        <span>10K</span>
+        <span>1M</span>
       </div>
     </div>
 
