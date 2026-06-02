@@ -6,6 +6,9 @@ A minimal Chrome extension that hides YouTube videos above a view-count threshol
 
 - Hides videos over a configurable view count across the home feed, search, sidebar recommendations, and channel grids.
 - One logarithmic slider (10K – 1M, default 100K) and an on/off toggle.
+- **Hide Shorts** — removes Shorts items and shelves entirely.
+- **Hide ads** — removes sponsored / in-feed ad slots, so rows aren't left showing only an ad.
+- **Empty-row pruning** — when every video in a shelf/row is hidden, the whole row is removed.
 - Handles YouTube's dynamic loading: infinite scroll, SPA navigation, and DOM-node recycling.
 
 ## Install (unpacked)

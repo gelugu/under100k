@@ -4,19 +4,66 @@ const log = (...args) => {
 };
 log.always = (...args) => console.log(TAG, ...args);
 
-const DEFAULTS = { threshold: 100000, enabled: true };
+const DEFAULTS = {
+  threshold: 100000,
+  enabled: true,
+  hideShorts: true,
+  hideAds: true,
+};
 
 let settings = { ...DEFAULTS };
 
-const VIDEO_SELECTORS = [
+const VIDEO_SELECTOR = [
   "ytd-rich-item-renderer",
   "ytd-video-renderer",
   "ytd-compact-video-renderer",
   "ytd-grid-video-renderer",
   "yt-lockup-view-model",
-];
+].join(",");
 
-const SELECTOR = VIDEO_SELECTORS.join(",");
+const AD_MARKER = [
+  "ytd-ad-slot-renderer",
+  "ad-slot-renderer",
+  "ytd-in-feed-ad-layout-renderer",
+  "ytd-display-ad-renderer",
+  "ytd-promoted-sparkles-web-renderer",
+  "ytd-promoted-video-renderer",
+  "ytd-statement-banner-renderer",
+  "ytd-banner-promo-renderer",
+].join(",");
+
+const CONTENT_LINK = [
+  'a[href*="/watch"]',
+  'a[href*="/shorts/"]',
+  'a[href*="/playlist"]',
+  'a[href^="/@"]',
+  'a[href*="/channel/"]',
+].join(",");
+
+const SHORTS_ITEM_SELECTOR = [
+  "ytm-shorts-lockup-view-model",
+  "ytm-shorts-lockup-view-model-v2",
+  "ytd-reel-item-renderer",
+].join(",");
+
+const SHORTS_SHELF_SELECTOR = [
+  "ytd-reel-shelf-renderer",
+  "ytd-rich-shelf-renderer[is-shorts]",
+].join(",");
+
+const SHELF_SELECTOR = [
+  "ytd-rich-section-renderer",
+  "ytd-rich-shelf-renderer",
+  "ytd-shelf-renderer",
+  "ytd-reel-shelf-renderer",
+].join(",");
+
+const LEAF_SELECTOR = [
+  "ytd-rich-item-renderer",
+  "ytd-video-renderer",
+  "ytd-grid-video-renderer",
+  "ytd-compact-video-renderer",
+].join(",");
 
 const SUFFIX = { k: 1e3, m: 1e6, b: 1e9 };
 
@@ -56,16 +103,12 @@ function extractViews(el) {
   return null;
 }
 
-function apply(el) {
-  const stored = el.dataset.hpvViews;
-  if (stored === undefined) return false;
-  const views = Number(stored);
-  const hide = settings.enabled && views >= 0 && views > settings.threshold;
+function setHidden(el, hide) {
   el.style.display = hide ? "none" : "";
   return hide;
 }
 
-function process(el, stats) {
+function processVideo(el, stats) {
   const key = videoKey(el);
   if (el.dataset.hpvViews === undefined || el.dataset.hpvKey !== key) {
     const views = extractViews(el);
@@ -74,45 +117,81 @@ function process(el, stats) {
     el.dataset.hpvKey = key || "";
     stats.parsed++;
   }
-  if (apply(el)) stats.hidden++;
+  const views = Number(el.dataset.hpvViews);
+  const hide = settings.enabled && views >= 0 && views > settings.threshold;
+  if (setHidden(el, hide)) stats.vids++;
 }
 
-function scan() {
-  const stats = { parsed: 0, hidden: 0 };
-  const all = document.querySelectorAll(SELECTOR);
-  all.forEach((el) => process(el, stats));
-  if (stats.parsed || stats.hidden) {
+function isAdItem(el) {
+  if (el.querySelector(AD_MARKER)) return true;
+  return !el.querySelector(CONTENT_LINK);
+}
+
+function pruneShelf(el) {
+  const leaves = el.querySelectorAll(LEAF_SELECTOR);
+  if (!leaves.length) return false;
+  let anyVisible = false;
+  leaves.forEach((l) => {
+    if (l.style.display !== "none") anyVisible = true;
+  });
+  return setHidden(el, settings.enabled && !anyVisible);
+}
+
+function refresh() {
+  const stats = { parsed: 0, vids: 0, ads: 0, shorts: 0, shelves: 0 };
+
+  document.querySelectorAll(VIDEO_SELECTOR).forEach((el) => processVideo(el, stats));
+
+  const hideAds = settings.enabled && settings.hideAds;
+  document.querySelectorAll("ytd-rich-item-renderer").forEach((el) => {
+    if (isAdItem(el) && setHidden(el, hideAds)) stats.ads++;
+  });
+  document.querySelectorAll(AD_MARKER).forEach((el) => {
+    const wrapper =
+      el.closest("ytd-rich-item-renderer, ytd-rich-section-renderer") || el;
+    if (setHidden(wrapper, hideAds)) stats.ads++;
+  });
+
+  const hideShorts = settings.enabled && settings.hideShorts;
+  document.querySelectorAll(SHORTS_ITEM_SELECTOR).forEach((el) => {
+    const wrapper = el.closest("ytd-rich-item-renderer") || el;
+    if (setHidden(wrapper, hideShorts)) stats.shorts++;
+  });
+  document.querySelectorAll(SHORTS_SHELF_SELECTOR).forEach((el) => {
+    const wrapper = el.closest("ytd-rich-section-renderer") || el;
+    if (setHidden(wrapper, hideShorts)) stats.shorts++;
+  });
+
+  document.querySelectorAll(SHELF_SELECTOR).forEach((el) => {
+    if (pruneShelf(el)) stats.shelves++;
+  });
+
+  if (stats.parsed || stats.vids || stats.ads || stats.shorts || stats.shelves) {
     log(
-      `scan: ${all.length} cards, ${stats.parsed} (re)parsed, ${stats.hidden} hidden`
+      `refresh: ${stats.parsed} parsed | hidden ${stats.vids} vids, ${stats.ads} ads, ${stats.shorts} shorts, ${stats.shelves} rows`
     );
   }
 }
 
-function applyAll() {
-  let hidden = 0;
-  document.querySelectorAll("[data-hpv-views]").forEach((el) => {
-    if (apply(el)) hidden++;
-  });
-  log(`reapply: ${hidden} hidden (threshold=${settings.threshold}, enabled=${settings.enabled})`);
-}
-
 let scheduled = false;
-function scheduleScan() {
+function scheduleRefresh() {
   if (scheduled) return;
   scheduled = true;
   requestAnimationFrame(() => {
     scheduled = false;
-    scan();
+    refresh();
   });
 }
 
-const observer = new MutationObserver(scheduleScan);
+const observer = new MutationObserver(scheduleRefresh);
 
 function start() {
   observer.observe(document.body, { childList: true, subtree: true });
-  log.always(`active (threshold=${settings.threshold}, enabled=${settings.enabled})`);
+  log.always(
+    `active (threshold=${settings.threshold}, enabled=${settings.enabled}, shorts=${settings.hideShorts}, ads=${settings.hideAds})`
+  );
   log.always("set window.__under100k_debug = true for verbose logs");
-  scan();
+  refresh();
 }
 
 chrome.storage.local.get(DEFAULTS, (stored) => {
@@ -123,7 +202,6 @@ chrome.storage.local.get(DEFAULTS, (stored) => {
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
-  if (changes.threshold) settings.threshold = changes.threshold.newValue;
-  if (changes.enabled) settings.enabled = changes.enabled.newValue;
-  applyAll();
+  for (const key in changes) settings[key] = changes[key].newValue;
+  refresh();
 });

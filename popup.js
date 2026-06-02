@@ -1,4 +1,9 @@
-const DEFAULTS = { threshold: 100000, enabled: true };
+const DEFAULTS = {
+  threshold: 100000,
+  enabled: true,
+  hideShorts: true,
+  hideAds: true,
+};
 
 const MIN = 10000;
 const MAX = 1000000;
@@ -6,6 +11,8 @@ const MAX = 1000000;
 const slider = document.getElementById("slider");
 const valueEl = document.getElementById("value");
 const enabledEl = document.getElementById("enabled");
+const hideShortsEl = document.getElementById("hideShorts");
+const hideAdsEl = document.getElementById("hideAds");
 const config = document.getElementById("config");
 
 function sliderToViews(t) {
@@ -27,6 +34,8 @@ chrome.storage.local.get(DEFAULTS, (s) => {
   slider.value = viewsToSlider(s.threshold);
   valueEl.textContent = format(s.threshold);
   enabledEl.checked = s.enabled;
+  hideShortsEl.checked = s.hideShorts;
+  hideAdsEl.checked = s.hideAds;
   config.classList.toggle("disabled", !s.enabled);
 });
 
@@ -47,4 +56,12 @@ slider.addEventListener("input", () => {
 enabledEl.addEventListener("change", () => {
   config.classList.toggle("disabled", !enabledEl.checked);
   chrome.storage.local.set({ enabled: enabledEl.checked });
+});
+
+hideShortsEl.addEventListener("change", () => {
+  chrome.storage.local.set({ hideShorts: hideShortsEl.checked });
+});
+
+hideAdsEl.addEventListener("change", () => {
+  chrome.storage.local.set({ hideAds: hideAdsEl.checked });
 });
